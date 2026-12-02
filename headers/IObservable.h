@@ -9,8 +9,8 @@ private:
 
 public:
     IObservable();
-    IObservable(const IObservable& other);              
-    IObservable& operator=(const IObservable& other);   
+    IObservable(const IObservable& other);  
+    IObservable& operator=(const IObservable& other); 
     virtual ~IObservable();
 
     void subscribe(IObserver* observer);

@@ -8,7 +8,7 @@ class EnvironmentProxy : public Environment
 {
 private:
     std::shared_ptr<Environment> realEnvironment_;
-    std::map<int, std::string> cache_;      
+    std::map<int, std::string> cache_; 
 
 public:
     explicit EnvironmentProxy(const std::shared_ptr<Environment>& realEnvironment);
@@ -19,6 +19,6 @@ public:
     double getDamageModifier() const override;
 
     std::shared_ptr<Environment> getRealEnvironment() const;
-    void clearCache();                      
+    void clearCache();  
     int getCacheSize() const;
 };

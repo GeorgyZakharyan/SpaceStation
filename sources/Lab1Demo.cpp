@@ -8,7 +8,6 @@ void runLab1Demo()
     StandardModuleFactory standardFactory;
     AdvancedModuleFactory advancedFactory;
 
-    // ===== 1 =====
     std::cout << "===== Сценарий 1. Создание станции, добавление модулей через разные фабрики =====" << std::endl;
     Station station("Орбита-1", 10);
 
@@ -31,7 +30,6 @@ void runLab1Demo()
     }
     station.showAll();
 
-    // ===== 2 =====
     std::cout << std::endl << "===== Сценарий 2. Копирование станции =====" << std::endl;
     Station copyStation = station;  
     copyStation.getModule(0)->setEfficiency(10);

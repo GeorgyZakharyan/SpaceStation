@@ -30,6 +30,7 @@ static void check2(bool condition, const std::string& description)
     }
 }
 
+// Новый тип модуля, которого центр не знает. Нужен, чтобы проверить, что центр работает с любым Module
 class TestModule : public Module
 {
 public:
@@ -39,6 +40,7 @@ public:
     std::unique_ptr<Module> clone() const override { return std::unique_ptr<Module>(new TestModule(*this)); }
 };
 
+// Наблюдатель-«диктофон»: запоминает все события, чтобы проверить их содержимое
 class RecordingObserver : public IObserver
 {
 public:
@@ -56,6 +58,7 @@ public:
     }
 };
 
+// Окружение-счётчик: считает, сколько раз прокси реально передал ему модуль
 class CountingEnvironment : public Environment
 {
 public:
@@ -71,11 +74,12 @@ public:
 void runLab2Tests()
 {
     std::cout << std::endl << "===== Тестирование ЛР 2 =====" << std::endl;
-    LoggingProxy::setEnabled(false);        
+    LoggingProxy::setEnabled(false);        // чтобы логи не мешали читать результаты тестов
 
     StandardModuleFactory sf;
     AdvancedModuleFactory af;
 
+    // ---------- Наблюдатель ----------
     std::cout << "-- Наблюдатель" << std::endl;
     {
         CommandCenter center("Тест", 5, 1000, 200, 50);
@@ -112,15 +116,16 @@ void runLab2Tests()
         check2(center.getSafetyLevel() == 43, "повреждение (-1) и разрушение (-5): безопасность 49 -> 48 -> 43");
     }
     {
+        // Содержимое событий: тип, id модуля, урон, порядок номеров
         RecordingObserver recorder;
         std::unique_ptr<Module> m = sf.createEnergyModule("Панель", 0);
         m->subscribe(&recorder);
-        m->subscribe(&recorder);        
+        m->subscribe(&recorder);        // повторная подписка не должна дублировать уведомления
 
         m->activate();
         m->takeDamage(30);
         m->consumeEnergy(7);
-        m->takeDamage(1000);            
+        m->takeDamage(1000);            // добивает модуль: DAMAGED, затем DESTROYED
 
         check2(recorder.types.size() == 5, "модуль разослал ровно 5 событий (повторная подписка не дублирует)");
         check2(recorder.types.size() == 5 && recorder.types[0] == EVENT_ACTIVATED && recorder.types[1] == EVENT_DAMAGED
@@ -153,6 +158,7 @@ void runLab2Tests()
         m->activate();
         check2(recorder.types.size() == 5, "разрушенный модуль не шлёт новых событий");
 
+        // Два наблюдателя получают одно и то же
         RecordingObserver second;
         std::unique_ptr<Module> n = sf.createEnergyModule("Панель 2", 0);
         n->subscribe(&recorder);
@@ -164,6 +170,7 @@ void runLab2Tests()
                "два наблюдателя: второй получил 2 события, первый - только до отписки");
     }
 
+    // ---------- Прокси ----------
     std::cout << "-- Прокси" << std::endl;
     {
         EnvironmentProxy earthProxy(std::make_shared<EarthOrbit>());
@@ -183,6 +190,7 @@ void runLab2Tests()
         deepProxy.applyEffect(*crew);
         check2(crew->getDurability().getValue() == 88, "после очистки кеша эффект применяется снова");
 
+        // Настоящее окружение-счётчик показывает, передал ли прокси ему модуль
         std::shared_ptr<CountingEnvironment> counter(new CountingEnvironment());
         EnvironmentProxy countProxy(counter);
         check2(countProxy.getEnergyModifier() == 2.0 && countProxy.getDamageModifier() == 3.0
@@ -249,6 +257,7 @@ void runLab2Tests()
         check2(center.getEnvironmentName() == "Орбита Земли", "центр знает название окружения");
     }
 
+    // ---------- Стратегия ----------
     std::cout << "-- Стратегия" << std::endl;
     {
         std::unique_ptr<Module> reactor = af.createEnergyModule("Реактор", 0);
@@ -263,6 +272,7 @@ void runLab2Tests()
         check2(chooseStrategy(*lab, 10)->getName() == "ResearchModuleStrategy", "для лаборатории выбрана ResearchModuleStrategy");
         check2(chooseStrategy(other, 10)->getName() == "DefaultModuleStrategy", "для нового типа выбрана DefaultModuleStrategy");
 
+        // Одна и та же сила 40 - разный результат для разных модулей
         chooseStrategy(*reactor, 40)->apply(*reactor);
         chooseStrategy(*solar, 40)->apply(*solar);
         chooseStrategy(*crew, 40)->apply(*crew);
@@ -273,6 +283,7 @@ void runLab2Tests()
         check2(lab->getDurability().getValue() == 80 && lab->getEfficiency() == 60, "лаборатория: 20 урона, эффективность 60%");
     }
 
+    // ---------- Перегрузка операторов ----------
     std::cout << "-- Перегрузка операторов" << std::endl;
     {
         CommandCenter center("Тест", 5, 100, 50, 50);
@@ -298,6 +309,7 @@ void runLab2Tests()
         check2(m2->getEfficiency() == 100, "operator* не даёт превысить 100%");
     }
 
+    // ---------- Внешние объекты ----------
     std::cout << "-- Внешние объекты" << std::endl;
     {
         CommandCenter center("Тест", 5, 1000, 200, 50);
@@ -351,8 +363,10 @@ void runLab2Tests()
                "разрушенный метеоритами модуль удалён из центра");
     }
 
+    // ---------- Случайный эффект аномалии и логирование ----------
     std::cout << "-- Случайная аномалия и логирование" << std::endl;
     {
+        // Случайная ветка interact(): много раз подряд, каждый раз результат должен быть одним из трёх эффектов
         int teleports = 0, doublings = 0, shutdowns = 0;
         bool allValid = true;
         for (int i = 0; i < 60; i++)
@@ -391,6 +405,7 @@ void runLab2Tests()
         check2(teleports > 0 && doublings > 0 && shutdowns > 0, "за 60 попыток встретились все три эффекта");
     }
     {
+        // Логирование: проверяем не просто "что-то записалось", а что записал именно нужный источник
         CommandCenter center("Тест", 5, 1000, 200, 50);
         center.createEnergyModule(sf, "Панель", 0);
         Module* m = center.getModule(0);
@@ -441,10 +456,14 @@ void runLab2Tests()
         check2(LoggingProxy::getCount(LogSource::CENTER) == center0 + 1, "удаление модуля: сообщение от CENTER");
 
         check2(LoggingProxy::getCount() == LoggingProxy::getCount(LogSource::ENV) + LoggingProxy::getCount(LogSource::OBJECT)
-               + LoggingProxy::getCount(LogSource::MODULE) + LoggingProxy::getCount(LogSource::CENTER),
-               "общий счётчик равен сумме по четырём источникам");
+               + LoggingProxy::getCount(LogSource::MODULE) + LoggingProxy::getCount(LogSource::CENTER)
+               // ===== ЛР3: изменено (добавились два источника лога) =====
+               + LoggingProxy::getCount(LogSource::FACADE) + LoggingProxy::getCount(LogSource::MEDIATOR),
+               // ===== конец ЛР3 =====
+               "общий счётчик равен сумме по всем источникам");
     }
 
+    // ---------- Командный центр ----------
     std::cout << "-- Командный центр" << std::endl;
     {
         CommandCenter center("Тест", 3, 1000, 200, 50);
@@ -470,6 +489,7 @@ void runLab2Tests()
         check2(!center.removeById(-1), "removeById с неверным id отклоняется");
     }
     {
+        // Расход энергии и кислорода за ход
         CommandCenter center("Тест", 5, 1000, 200, 50);
         center.createEnergyModule(af, "Реактор", 0);
         center.createResidentialModule(sf, "Каюта", 0);
@@ -497,6 +517,7 @@ void runLab2Tests()
         check2(airless.getOxygen() == 0, "кислород не уходит ниже нуля");
     }
     {
+        // Взаимодействие модулей
         CommandCenter center("Тест", 5, 1000, 200, 50);
         center.createEnergyModule(af, "Реактор", 0);
         center.createResearchModule(af, "Физлаборатория", 0);
@@ -510,6 +531,7 @@ void runLab2Tests()
                "нагрузка перешла: лаборатория 50 -> 30, реактор 15 -> 35");
         check2(center.getEnergy() == 1000, "передача нагрузки не списывает энергию станции сразу");
 
+        // Суммарная нагрузка не изменилась, значит и расход за ход должен быть таким же, как без передачи
         center.getModule(1)->activate();
         center.tick();
         check2(center.getEnergy() == 1000 - (35 + 30), "за ход списана суммарная нагрузка 35 + 30, ровно один раз");
@@ -517,6 +539,7 @@ void runLab2Tests()
         check2(!center.transferEnergy(reactorId, -1, 5), "передача несуществующему модулю отклоняется");
     }
 
+    // ---------- Копирование и перемещение центра ----------
     std::cout << "-- Копирование и перемещение центра" << std::endl;
     {
         CommandCenter original("Оригинал", 5, 500, 100, 40);
@@ -558,6 +581,7 @@ void runLab2Tests()
         check2(target.getEventCount() == targetEvents + 1, "после присваивания перемещением уведомления идут в цель");
     }
 
+    // ---------- Логирование ----------
     std::cout << "-- Логирование" << std::endl;
     int logsBefore = LoggingProxy::getCount();
     LoggingProxy::log(LogSource::ENV, "проверка");

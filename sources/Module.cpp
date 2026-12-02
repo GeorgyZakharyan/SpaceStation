@@ -1,12 +1,14 @@
 #include <iostream>
 #include "Module.h"
 #include "LoggingProxy.h"
+#include "StationMediator.h"  
 
 int Module::nextId_ = 1;
 
 Module::Module(const std::string& name, int durability, int energy, int capacity, int efficiency)
     : id_(nextId_++), name_(name), durability_(durability), energyConsumption_(energy), capacity_(capacity),
-      efficiency_(0), position_(-1), active_(false), state_(ON), blocked_(false)
+      efficiency_(0), position_(-1), active_(false), state_(ON), blocked_(false),
+      mediator_(nullptr)  
 {
     setEfficiency(efficiency);
 }
@@ -111,7 +113,7 @@ void Module::setBlocked(bool blocked)
 {
     if (blocked_ == blocked)
     {
-        return;     
+        return;
     }
     blocked_ = blocked;
     if (blocked_)
@@ -133,6 +135,11 @@ const ModuleTypeInfo* Module::getTypeInfo() const
 void Module::setTypeInfo(const std::shared_ptr<const ModuleTypeInfo>& info)
 {
     typeInfo_ = info;
+}
+
+void Module::setMediator(StationMediator* mediator)
+{
+    mediator_ = mediator;
 }
 
 void Module::setEfficiency(int newEfficiency)
@@ -167,11 +174,15 @@ void Module::activate()
     }
     if (active_)
     {
-        return;     
+        return; 
     }
     active_ = true;
     LoggingProxy::log(LogSource::MODULE, name_ + ": активирован");
     notify(ModuleEvent(EVENT_ACTIVATED, id_));
+    if (mediator_ != nullptr)
+    {
+        mediator_->notifyActivation(id_);
+    }
 }
 
 void Module::deactivate()
@@ -207,10 +218,14 @@ void Module::takeDamage(int amount)
 
     int before = durability_.getValue();
     durability_.decrease(amount);
-    int realDamage = before - durability_.getValue();   
+    int realDamage = before - durability_.getValue();   // прочность не уходит ниже нуля, поэтому урон может быть меньше amount
     LoggingProxy::log(LogSource::MODULE, name_ + ": урон " + std::to_string(realDamage) + ", прочность "
                       + std::to_string(before) + " -> " + std::to_string(durability_.getValue()));
     notify(ModuleEvent(EVENT_DAMAGED, id_, realDamage));
+    if (mediator_ != nullptr)
+    {
+        mediator_->notifyDamage(id_, realDamage);
+    }
 
     if (isDestroyed())
     {
@@ -239,7 +254,7 @@ bool Module::transferEnergyTo(Module& other, int amount)
     int part = amount;
     if (part > other.energyConsumption_.getValue())
     {
-        part = other.energyConsumption_.getValue();     
+        part = other.energyConsumption_.getValue();
     }
     if (part == 0)
     {
@@ -248,6 +263,7 @@ bool Module::transferEnergyTo(Module& other, int amount)
 
     other.energyConsumption_.decrease(part);
     energyConsumption_.increase(part);
+   
     LoggingProxy::log(LogSource::MODULE, name_ + " берёт на себя " + std::to_string(part) + " кВт нагрузки модуля " + other.name_);
     return true;
 }

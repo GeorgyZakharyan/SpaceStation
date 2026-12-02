@@ -21,7 +21,7 @@ void IObservable::subscribe(IObserver* observer)
     {
         if (observers_[i] == observer)
         {
-            return;     
+            return; 
         }
     }
     observers_.push_back(observer);

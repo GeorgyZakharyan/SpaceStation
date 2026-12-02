@@ -33,13 +33,13 @@ std::shared_ptr<const ModuleTypeInfo> ModuleTypeInfoFactory::getInfo(const Modul
     std::map<std::string, std::shared_ptr<const ModuleTypeInfo> >::iterator it = infos_.find(type);
     if (it != infos_.end())
     {
-        return it->second;      
+        return it->second;
     }
 
     int maxHealth = module.getDurability().getMax();
     int energy = module.getEnergy().getValue();
     int efficiency = module.getEfficiency();
-    int cost = energy * 10 + maxHealth;     
+    int cost = energy * 10 + maxHealth;
 
     std::shared_ptr<const ModuleTypeInfo> info(new ModuleTypeInfo(maxHealth, energy, efficiency, cost));
     infos_[type] = info;

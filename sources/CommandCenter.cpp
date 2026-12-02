@@ -8,7 +8,8 @@
 
 CommandCenter::CommandCenter(const std::string& name, size_t maxModules, int energy, int oxygen, int safetyLevel)
     : name_(name), energy_(energy < 0 ? 0 : energy), oxygen_(oxygen < 0 ? 0 : oxygen), safetyLevel_(0),
-      radiation_(0), maxModules_(maxModules < 1 ? 1 : maxModules), eventCount_(0)
+      radiation_(0), maxModules_(maxModules < 1 ? 1 : maxModules), eventCount_(0),
+      mediator_(nullptr)
 {
     setSafetyLevel(safetyLevel);
 }
@@ -20,13 +21,15 @@ void CommandCenter::cloneModulesFrom(const CommandCenter& other)
     {
         modules_.push_back(other.modules_[i]->clone());
         modules_.back()->subscribe(this);
+        modules_.back()->setMediator(nullptr);
     }
 }
 
 CommandCenter::CommandCenter(const CommandCenter& other)
     : IObserver(other), name_(other.name_), energy_(other.energy_), oxygen_(other.oxygen_),
       safetyLevel_(other.safetyLevel_), radiation_(other.radiation_), maxModules_(other.maxModules_),
-      destroyedIds_(other.destroyedIds_), eventCount_(other.eventCount_)
+      destroyedIds_(other.destroyedIds_), eventCount_(other.eventCount_),
+      mediator_(nullptr)        
 {
     cloneModulesFrom(other);
     if (other.currentEnvironment_ != nullptr)
@@ -49,6 +52,7 @@ CommandCenter& CommandCenter::operator=(const CommandCenter& other)
     maxModules_ = other.maxModules_;
     destroyedIds_ = other.destroyedIds_;
     eventCount_ = other.eventCount_;
+    mediator_ = nullptr;        
     cloneModulesFrom(other);
     if (other.currentEnvironment_ != nullptr)
     {
@@ -65,12 +69,14 @@ CommandCenter::CommandCenter(CommandCenter&& other)
     : IObserver(other), name_(std::move(other.name_)), energy_(other.energy_), oxygen_(other.oxygen_),
       safetyLevel_(other.safetyLevel_), radiation_(other.radiation_), maxModules_(other.maxModules_),
       modules_(std::move(other.modules_)), currentEnvironment_(std::move(other.currentEnvironment_)),
-      destroyedIds_(std::move(other.destroyedIds_)), eventCount_(other.eventCount_)
+      destroyedIds_(std::move(other.destroyedIds_)), eventCount_(other.eventCount_),
+      mediator_(nullptr)      
 {
     for (size_t i = 0; i < modules_.size(); i++)
     {
         modules_[i]->unsubscribe(&other);
         modules_[i]->subscribe(this);
+        modules_[i]->setMediator(nullptr);      
     }
     other.modules_.clear();
     other.destroyedIds_.clear();
@@ -95,11 +101,13 @@ CommandCenter& CommandCenter::operator=(CommandCenter&& other)
     modules_ = std::move(other.modules_);
     currentEnvironment_ = std::move(other.currentEnvironment_);
     destroyedIds_ = std::move(other.destroyedIds_);
+    mediator_ = nullptr;       
 
     for (size_t i = 0; i < modules_.size(); i++)
     {
         modules_[i]->unsubscribe(&other);
         modules_[i]->subscribe(this);
+        modules_[i]->setMediator(nullptr);     
     }
     other.modules_.clear();
     other.destroyedIds_.clear();
@@ -145,6 +153,7 @@ bool CommandCenter::addModule(std::unique_ptr<Module> module)
 
     module->setTypeInfo(ModuleTypeInfoFactory::getInfo(*module));
     module->subscribe(this);
+    module->setMediator(mediator_);   
 
     LoggingProxy::log(LogSource::CENTER, "Добавлен модуль " + module->getName() + " (" + module->getType() + ")");
     modules_.push_back(std::move(module));
@@ -215,6 +224,71 @@ Module* CommandCenter::getModule(int index) const
 int CommandCenter::getModuleCount() const
 {
     return (int)modules_.size();
+}
+
+void CommandCenter::setMediator(StationMediator* mediator)
+{
+    mediator_ = mediator;
+    for (size_t i = 0; i < modules_.size(); i++)
+    {
+        modules_[i]->setMediator(mediator);
+    }
+}
+
+Module* CommandCenter::getModuleByIndex(int index) const
+{
+    return getModule(index);
+}
+
+bool CommandCenter::removeModule(int index)
+{
+    Module* module = getModule(index);
+    if (module == nullptr)
+    {
+        return false;
+    }
+    return removeById(module->getId());
+}
+
+bool CommandCenter::moveModule(int fromIndex, int toIndex)
+{
+    int count = (int)modules_.size();
+    if (fromIndex < 0 || fromIndex >= count || toIndex < 0 || toIndex >= count)
+    {
+        return false;
+    }
+    if (fromIndex == toIndex)
+    {
+        return false;
+    }
+    std::unique_ptr<Module> temp = std::move(modules_[fromIndex]);
+    modules_.erase(modules_.begin() + fromIndex);
+    modules_.insert(modules_.begin() + toIndex, std::move(temp));
+    updatePositions();
+    LoggingProxy::log(LogSource::CENTER, "Модуль перемещён: позиция " + std::to_string(fromIndex)
+                      + " -> " + std::to_string(toIndex));
+    return true;
+}
+
+bool CommandCenter::spendEnergy(int amount)
+{
+    if (amount < 0 || amount > energy_)
+    {
+        return false;
+    }
+    energy_ -= amount;
+    LoggingProxy::log(LogSource::CENTER, "Потрачено энергии: " + std::to_string(amount) + ", осталось " + std::to_string(energy_));
+    return true;
+}
+
+void CommandCenter::restoreEnergy(int amount)
+{
+    if (amount <= 0)
+    {
+        return;
+    }
+    energy_ += amount;
+    LoggingProxy::log(LogSource::CENTER, "Энергия восстановлена: +" + std::to_string(amount) + ", теперь " + std::to_string(energy_));
 }
 
 bool CommandCenter::teleportModule(int id)
@@ -482,7 +556,7 @@ void CommandCenter::onModuleEvent(const ModuleEvent& event)
             break;
 
         case EVENT_ENERGY_CONSUMED:
-            energy_ -= event.getDamage();       
+            energy_ -= event.getDamage();      
             if (energy_ < 0)
             {
                 energy_ = 0;

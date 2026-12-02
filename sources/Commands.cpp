@@ -1,0 +1,230 @@
+#include "Commands.h"
+
+ActivateModuleCommand::ActivateModuleCommand(const std::shared_ptr<StationMediator>& mediator, int moduleIndex)
+    : Command(mediator), moduleIndex_(moduleIndex) {}
+
+void ActivateModuleCommand::execute()
+{
+    finish(mediator_->activateModule(moduleIndex_));
+}
+
+std::string ActivateModuleCommand::getName() const
+{
+    return "activate " + std::to_string(moduleIndex_);
+}
+
+bool ActivateModuleCommand::canUndo() const
+{
+    return true;
+}
+
+bool ActivateModuleCommand::undo()
+{
+    bool result = mediator_->deactivateModule(moduleIndex_);
+    result_ = mediator_->getLastMessage();
+    return result;
+}
+
+DeactivateModuleCommand::DeactivateModuleCommand(const std::shared_ptr<StationMediator>& mediator, int moduleIndex)
+    : Command(mediator), moduleIndex_(moduleIndex) {}
+
+void DeactivateModuleCommand::execute()
+{
+    finish(mediator_->deactivateModule(moduleIndex_));
+}
+
+std::string DeactivateModuleCommand::getName() const
+{
+    return "deactivate " + std::to_string(moduleIndex_);
+}
+
+bool DeactivateModuleCommand::canUndo() const
+{
+    return true;
+}
+
+bool DeactivateModuleCommand::undo()
+{
+    bool result = mediator_->activateModule(moduleIndex_);
+    result_ = mediator_->getLastMessage();
+    return result;
+}
+
+MoveModuleCommand::MoveModuleCommand(const std::shared_ptr<StationMediator>& mediator, int fromIndex, int toIndex)
+    : Command(mediator), fromIndex_(fromIndex), toIndex_(toIndex) {}
+
+void MoveModuleCommand::execute()
+{
+    finish(mediator_->moveModule(fromIndex_, toIndex_));
+}
+
+std::string MoveModuleCommand::getName() const
+{
+    return "move " + std::to_string(fromIndex_) + " " + std::to_string(toIndex_);
+}
+
+bool MoveModuleCommand::canUndo() const
+{
+    return true;
+}
+
+bool MoveModuleCommand::undo()
+{
+    bool result = mediator_->moveModule(toIndex_, fromIndex_);      
+    result_ = mediator_->getLastMessage();
+    return result;
+}
+
+RepairModuleCommand::RepairModuleCommand(const std::shared_ptr<StationMediator>& mediator, int moduleIndex)
+    : Command(mediator), moduleIndex_(moduleIndex), oldDurability_(0), spentEnergy_(0) {}
+
+void RepairModuleCommand::execute()
+{
+    oldDurability_ = mediator_->getModuleDurability(moduleIndex_);
+    int energyBefore = mediator_->getCenter().getEnergy();
+    bool success = mediator_->repairModule(moduleIndex_);
+    spentEnergy_ = energyBefore - mediator_->getCenter().getEnergy();
+    finish(success);
+}
+
+std::string RepairModuleCommand::getName() const
+{
+    return "repair " + std::to_string(moduleIndex_);
+}
+
+bool RepairModuleCommand::canUndo() const
+{
+    return true;
+}
+
+bool RepairModuleCommand::undo()
+{
+    bool result = mediator_->undoRepair(moduleIndex_, oldDurability_, spentEnergy_);
+    result_ = mediator_->getLastMessage();
+    return result;
+}
+
+DistributeEnergyCommand::DistributeEnergyCommand(const std::shared_ptr<StationMediator>& mediator, int moduleIndex, int percent)
+    : Command(mediator), moduleIndex_(moduleIndex), percent_(percent), oldPercent_(0) {}
+
+void DistributeEnergyCommand::execute()
+{
+    oldPercent_ = mediator_->getEnergyPercent(moduleIndex_);
+    finish(mediator_->distributeEnergy(moduleIndex_, percent_));
+}
+
+std::string DistributeEnergyCommand::getName() const
+{
+    return "energy " + std::to_string(moduleIndex_) + " " + std::to_string(percent_);
+}
+
+bool DistributeEnergyCommand::canUndo() const
+{
+    return true;
+}
+
+bool DistributeEnergyCommand::undo()
+{
+    bool result = mediator_->distributeEnergy(moduleIndex_, oldPercent_);
+    result_ = mediator_->getLastMessage();
+    return result;
+}
+
+StartResearchCommand::StartResearchCommand(const std::shared_ptr<StationMediator>& mediator, int moduleIndex)
+    : Command(mediator), moduleIndex_(moduleIndex) {}
+
+void StartResearchCommand::execute()
+{
+    finish(mediator_->startResearch(moduleIndex_));
+}
+
+std::string StartResearchCommand::getName() const
+{
+    return "research " + std::to_string(moduleIndex_);
+}
+
+BuildModuleCommand::BuildModuleCommand(const std::shared_ptr<StationMediator>& mediator, const std::string& type, const std::string& name)
+    : Command(mediator), type_(type), name_(name), builtId_(-1) {}
+
+void BuildModuleCommand::execute()
+{
+    bool success = mediator_->buildModule(type_, name_);
+    if (success)
+    {
+        builtId_ = mediator_->getLastBuiltId();
+    }
+    finish(success);
+}
+
+std::string BuildModuleCommand::getName() const
+{
+    return "build " + type_ + " \"" + name_ + "\"";
+}
+
+bool BuildModuleCommand::canUndo() const
+{
+    return true;
+}
+
+bool BuildModuleCommand::undo()
+{
+    bool result = mediator_->undoBuild(builtId_);
+    result_ = mediator_->getLastMessage();
+    return result;
+}
+
+StatusCommand::StatusCommand(const std::shared_ptr<StationMediator>& mediator, int moduleIndex)
+    : Command(mediator), moduleIndex_(moduleIndex) {}
+
+void StatusCommand::execute()
+{
+    finish(mediator_->getStatus(moduleIndex_));
+}
+
+std::string StatusCommand::getName() const
+{
+    if (moduleIndex_ == -1)
+    {
+        return "status";
+    }
+    return "status " + std::to_string(moduleIndex_);
+}
+
+DamageModuleCommand::DamageModuleCommand(const std::shared_ptr<StationMediator>& mediator, int moduleIndex, int amount)
+    : Command(mediator), moduleIndex_(moduleIndex), amount_(amount) {}
+
+void DamageModuleCommand::execute()
+{
+    finish(mediator_->damageModule(moduleIndex_, amount_));
+}
+
+std::string DamageModuleCommand::getName() const
+{
+    return "damage " + std::to_string(moduleIndex_) + " " + std::to_string(amount_);
+}
+
+ChangeEnvironmentCommand::ChangeEnvironmentCommand(const std::shared_ptr<StationMediator>& mediator, const std::string& type)
+    : Command(mediator), type_(type) {}
+
+void ChangeEnvironmentCommand::execute()
+{
+    oldType_ = mediator_->getEnvironmentType();
+    finish(mediator_->changeEnvironment(type_));
+}
+
+std::string ChangeEnvironmentCommand::getName() const
+{
+    return "env " + type_;
+}
+
+bool ChangeEnvironmentCommand::canUndo() const
+{
+    return true;
+}
+
+bool ChangeEnvironmentCommand::undo()
+{
+    bool result = mediator_->changeEnvironment(oldType_);
+    result_ = mediator_->getLastMessage();
+    return result;
+}

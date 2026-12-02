@@ -11,20 +11,23 @@
 
 class ModuleFactory;
 class ExternalObject;
+class StationMediator;     
 
 class CommandCenter : public IObserver
 {
 private:
     std::string name_;
     int energy_;                
-    int oxygen_;                
+    int oxygen_;               
     int safetyLevel_;           
     int radiation_;             
     size_t maxModules_;
     std::vector<std::unique_ptr<Module> > modules_;
-    std::shared_ptr<EnvironmentProxy> currentEnvironment_;   
-    std::vector<int> destroyedIds_;                          
+    std::shared_ptr<EnvironmentProxy> currentEnvironment_;  
+    std::vector<int> destroyedIds_;                           
     int eventCount_;            
+
+    StationMediator* mediator_;     
 
     void updatePositions();
     void setSafetyLevel(int newLevel);
@@ -47,8 +50,17 @@ public:
     Module* findById(int id) const;
     Module* getModule(int index) const;
     int getModuleCount() const;
+
+    bool removeModule(int index);                       
+    Module* getModuleByIndex(int index) const;
+    bool moveModule(int fromIndex, int toIndex);        
+    bool spendEnergy(int amount);                       
+    void restoreEnergy(int amount);                     
+    void setMediator(StationMediator* mediator);
+
     bool teleportModule(int id);
     bool transferEnergy(int fromId, int toId, int amount);
+
 
     const std::string& getName() const;
     int getEnergy() const;
@@ -71,7 +83,7 @@ public:
     void tick();
 
     bool receiveObject(ExternalObject& object, int moduleId);
-    
+
     void onModuleEvent(const ModuleEvent& event) override;
 
     void showStatistics() const;

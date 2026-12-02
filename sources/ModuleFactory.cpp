@@ -1,5 +1,5 @@
 #include "ModuleFactory.h"
-#include "ResidentialModule.h"   
+#include "ResidentialModule.h"  
 #include "Energy.h"
 #include "Research.h"
 
@@ -57,4 +57,63 @@ std::unique_ptr<Module> AdvancedModuleFactory::createResearchModule(const std::s
         return std::unique_ptr<Module>(new AstronomyLab(name));
     }
     return std::unique_ptr<Module>(new PhysicsLab(name));
+}
+
+std::unique_ptr<Module> ModuleFactory::createModule(const std::string&, const std::string&)
+{
+    return nullptr;
+}
+
+std::unique_ptr<Module> StandardModuleFactory::createModule(const std::string& type, const std::string& name)
+{
+    if (type == "crew")
+    {
+        return createResidentialModule(name, 0);
+    }
+    if (type == "galley")
+    {
+        return createResidentialModule(name, 1);
+    }
+    if (type == "solar")
+    {
+        return createEnergyModule(name, 0);
+    }
+    if (type == "backup")
+    {
+        return createEnergyModule(name, 1);
+    }
+    if (type == "biology")
+    {
+        return createResearchModule(name, 0);
+    }
+    if (type == "workshop")
+    {
+        return createResearchModule(name, 1);
+    }
+    return nullptr;
+}
+
+std::unique_ptr<Module> AdvancedModuleFactory::createModule(const std::string& type, const std::string& name)
+{
+    if (type == "medical")
+    {
+        return createResidentialModule(name, 0);
+    }
+    if (type == "coworking")
+    {
+        return createResidentialModule(name, 1);
+    }
+    if (type == "reactor")
+    {
+        return createEnergyModule(name, 0);
+    }
+    if (type == "physics")
+    {
+        return createResearchModule(name, 0);
+    }
+    if (type == "astronomy")
+    {
+        return createResearchModule(name, 1);
+    }
+    return nullptr;
 }

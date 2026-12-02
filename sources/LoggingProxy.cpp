@@ -2,7 +2,7 @@
 #include "LoggingProxy.h"
 
 int LoggingProxy::count_ = 0;
-int LoggingProxy::sourceCounts_[4] = {0, 0, 0, 0};
+int LoggingProxy::sourceCounts_[6] = {0, 0, 0, 0, 0, 0};
 bool LoggingProxy::enabled_ = true;
 
 std::string LoggingProxy::getSourceName(LogSource source)
@@ -17,6 +17,10 @@ std::string LoggingProxy::getSourceName(LogSource source)
             return "MODULE";
         case LogSource::CENTER:
             return "CENTER";
+        case LogSource::FACADE:
+            return "FACADE";
+        case LogSource::MEDIATOR:
+            return "MEDIATOR";
     }
     return "?";
 }

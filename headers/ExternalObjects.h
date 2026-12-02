@@ -26,7 +26,7 @@ class SpaceAnomaly : public ExternalObject
 {
 public:
     explicit SpaceAnomaly(int strength = 10);
-    void interact(CommandCenter& center, Module& module) override;   
+    void interact(CommandCenter& center, Module& module) override;    
 
     void interactWithEffect(CommandCenter& center, Module& module, int effect);
 };

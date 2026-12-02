@@ -7,8 +7,8 @@ EnergyModuleStrategy::EnergyModuleStrategy(int power) : power_(power) {}
 
 void EnergyModuleStrategy::apply(Module& module)
 {
-    module - Damage(power_ / 2, "радиация");    
-    module * 0.7;                               
+    module - Damage(power_ / 2, "радиация");  
+    module * 0.7;
 }
 
 std::string EnergyModuleStrategy::getName() const
@@ -49,7 +49,7 @@ void ReactorModuleStrategy::apply(Module& module)
     int amount = power_ / 4;
     if (amount < 1)
     {
-        amount = 1;     
+        amount = 1;
     }
     module - Damage(amount, "радиация");
 }

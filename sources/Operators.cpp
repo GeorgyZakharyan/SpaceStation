@@ -18,6 +18,7 @@ Module& operator-(Module& module, const Damage& damage)
 
 Module& operator*(Module& module, double modifier)
 {
+
     int newEfficiency = (int)(module.getEfficiency() * modifier + 0.5);
     module.setEfficiency(newEfficiency);
     return module;

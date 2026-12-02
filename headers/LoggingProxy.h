@@ -6,14 +6,16 @@ enum class LogSource
     ENV,       
     OBJECT,    
     MODULE,    
-    CENTER     
+    CENTER,    
+    FACADE,    
+    MEDIATOR    
 };
 
 class LoggingProxy
 {
 private:
     static int count_;
-    static int sourceCounts_[4];        
+    static int sourceCounts_[6];  
     static bool enabled_;
 
 public:

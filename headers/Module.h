@@ -7,6 +7,8 @@
 #include "IObservable.h"
 #include "ModuleTypeInfo.h"
 
+class StationMediator;    
+
 enum ModuleState
 {
     ON, REPAIR, EMERGENCY
@@ -25,8 +27,10 @@ protected:
     bool active_;
     ModuleState state_;
     bool blocked_;                                     
-    std::shared_ptr<const ModuleTypeInfo> typeInfo_;    
+    std::shared_ptr<const ModuleTypeInfo> typeInfo_;  
 
+    StationMediator* mediator_;    
+ 
     static int nextId_;
 
 public:
@@ -62,6 +66,8 @@ public:
 
     const ModuleTypeInfo* getTypeInfo() const;
     void setTypeInfo(const std::shared_ptr<const ModuleTypeInfo>& info);
+
+    void setMediator(StationMediator* mediator);
 
     void setEfficiency(int newEfficiency);
     void moveToIndex(int newPosition);

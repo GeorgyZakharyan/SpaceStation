@@ -7,8 +7,8 @@ class Module;
 class ExternalObject
 {
 protected:
-    std::string type_;      
-    int strength_;          
+    std::string type_;
+    int strength_;
 
 public:
     ExternalObject(const std::string& type, int strength);

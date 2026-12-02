@@ -11,6 +11,7 @@
 #include "Damage.h"
 #include "Operators.h"
 
+// Находим id модуля по названию (в сценариях так удобнее, чем помнить числа)
 static int idByName(const CommandCenter& center, const std::string& name)
 {
     for (int i = 0; i < center.getModuleCount(); i++)
@@ -26,12 +27,12 @@ static int idByName(const CommandCenter& center, const std::string& name)
 void runLab2Demo()
 {
     std::cout << std::endl << "################ ЛАБОРАТОРНАЯ РАБОТА 2 ################" << std::endl;
-    std::srand(7);    
+    std::srand(7);      // фиксируем случайные числа, чтобы вывод был одинаковым
 
     StandardModuleFactory standardFactory;
     AdvancedModuleFactory advancedFactory;
 
-    // =====  1 =====
+    // ===== Сценарий 1 =====
     std::cout << std::endl << "===== Сценарий 1. Командный центр, модули, окружение EarthOrbit =====" << std::endl;
     CommandCenter center("Альфа", 8, 1000, 200, 50);
 
@@ -52,7 +53,7 @@ void runLab2Demo()
     center.setEnvironment(std::make_shared<EarthOrbit>());
     center.showStatistics();
 
-    // =====  2 =====
+    // ===== Сценарий 2 =====
     std::cout << std::endl << "===== Сценарий 2. Смена окружения на DeepSpace, эффекты через EnvironmentProxy =====" << std::endl;
     center.setEnvironment(std::make_shared<DeepSpace>());
     std::cout << "-- Ход 1" << std::endl;
@@ -61,7 +62,7 @@ void runLab2Demo()
     center.applyEnvironment();
     center.showStatistics();
 
-    // =====  3 =====
+    // ===== Сценарий 3 =====
     std::cout << std::endl << "===== Сценарий 3. Солнечная буря (operator-, стратегии по типам модулей) =====" << std::endl;
     SolarStorm storm(30);
     std::vector<int> ids;
@@ -84,7 +85,7 @@ void runLab2Demo()
     }
     center.showStatistics();
 
-    // ==== 4 =====
+    // ===== Сценарий 4 =====
     std::cout << std::endl << "===== Сценарий 4. Грузовой контейнер (operator+) =====" << std::endl;
     CargoContainer container(50);
     center.receiveObject(container, idByName(center, "Реактор"));
@@ -92,7 +93,7 @@ void runLab2Demo()
     center + ResourcePackage(10, 5, 0) + ResourcePackage(20, 0, 1);
     center.showStatistics();
 
-    // ===== 5 =====
+    // ===== Сценарий 5 =====
     std::cout << std::endl << "===== Сценарий 5. Космическая аномалия (operator*) =====" << std::endl;
     SpaceAnomaly anomaly;
     int labId = idByName(center, "Физлаборатория");
@@ -113,7 +114,7 @@ void runLab2Demo()
     }
     center.showStatistics();
 
-    // ===== 6 =====
+    // ===== Сценарий 6 =====
     std::cout << std::endl << "===== Сценарий 6. Астероидное поле: прокси блокирует исследовательские модули =====" << std::endl;
     center.setEnvironment(std::make_shared<AsteroidField>());
     std::cout << "-- Пробуем включить заблокированную лабораторию" << std::endl;
@@ -129,7 +130,7 @@ void runLab2Demo()
     center.transferEnergy(idByName(center, "Реактор"), idByName(center, "Физлаборатория"), 20);
     center.showStatistics();
 
-    // ===== 7 =====
+    // ===== Сценарий 7 =====
     std::cout << std::endl << "===== Сценарий 7. Копирование и перемещение командного центра =====" << std::endl;
     CommandCenter copy = center;
     std::cout << "-- Бьём модуль копии: уведомление получает только копия" << std::endl;

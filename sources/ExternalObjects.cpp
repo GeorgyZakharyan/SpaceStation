@@ -62,12 +62,12 @@ void SpaceAnomaly::interactWithEffect(CommandCenter& center, Module& module, int
         LoggingProxy::log(LogSource::OBJECT, type_ + ": телепортация модуля " + module.getName()
                           + " (после прыжка калибровка сбита)");
         center.teleportModule(module.getId());
-        module * 0.9;       
+        module * 0.9;
     }
     else if (effect == 1)
     {
         LoggingProxy::log(LogSource::OBJECT, type_ + ": энергия станции удваивается, модуль " + module.getName() + " усилен");
-        center + ResourcePackage(center.getEnergy(), 0, 0);     
+        center + ResourcePackage(center.getEnergy(), 0, 0);
         module * 1.5;
     }
     else
